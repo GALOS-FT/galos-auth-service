@@ -1,0 +1,76 @@
+{
+  "info": {
+    "name": "GALOS-FT · fase 0 · salud de galos-auth-service",
+    "description": "Comprueba que el esqueleto arranca y responde a sus sondas de salud. Pasos y porqués: galos-bitacora/fases/00-preparacion.md, paso 0.10.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "description": "El puerto 8080 del Codespace, reenviado a tu PC con 'gh codespace ports forward 8080:8080'."
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · ¿Está vivo? (liveness)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/q/health/live",
+        "description": "Si falla, Kubernetes reiniciaría el Pod (fase 3)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('status es UP', () => pm.expect(pm.response.json().status).to.eql('UP'));",
+              "pm.test('responde en menos de 500 ms', () => pm.expect(pm.response.responseTime).to.be.below(500));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · ¿Puede atender? (readiness)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/q/health/ready",
+        "description": "Si falla, Kubernetes dejaría de mandarle tráfico. Desde la fase 1 incluirá la base de datos."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('responde 200', () => pm.response.to.have.status(200));",
+              "pm.test('status es UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · Una ruta que no existe",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/no-existe",
+        "description": "Sirve para distinguir 'el servicio responde, pero esa ruta no existe' (404) de 'no llego al servicio' (error de conexión)."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('responde 404: el servicio está, la ruta no', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
