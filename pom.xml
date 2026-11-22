@@ -29,6 +29,11 @@
         <!-- Versiones de los plugins de Maven, también fijadas (las propuso el generador de Quarkus 3.40). -->
         <compiler-plugin.version>3.15.0</compiler-plugin.version>
         <surefire-plugin.version>3.5.6</surefire-plugin.version>
+        <!-- JaCoCo: comprueba en "verify" que la cobertura no baja del mínimo (paso 1.10).
+             0.8.16 = última publicada en Maven Central el 2026-11-22. -->
+        <jacoco-plugin.version>0.8.16</jacoco-plugin.version>
+        <!-- Mínimo de líneas cubiertas por las pruebas (0.80 = 80 %). Si baja, el build FALLA. -->
+        <cobertura.minima>0.80</cobertura.minima>
 
         <!-- Las pruebas de integración contra el ejecutable nativo no se corren por defecto. -->
         <skipITs>true</skipITs>
@@ -69,6 +74,51 @@
             <artifactId>quarkus-arc</artifactId>
         </dependency>
 
+        <!-- ===================== Fase 1: base de datos ===================== -->
+        <!-- Hibernate ORM con Panache: guardar y leer objetos Java en tablas sin escribir SQL a mano
+             (clase 10 del cuaderno). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
+        </dependency>
+        <!-- El driver JDBC de PostgreSQL. Con él y Docker, Quarkus arranca un PostgreSQL solo en dev
+             y en pruebas (Dev Services). También añade a /q/health/ready la comprobación de la base. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jdbc-postgresql</artifactId>
+        </dependency>
+        <!-- Flyway: crea y actualiza las tablas con scripts SQL versionados (V1__, V2__...). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-flyway</artifactId>
+        </dependency>
+        <!-- Desde Flyway 10, el soporte de cada base va aparte. Este es el de PostgreSQL (versión: el BOM). -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
+        <!-- ===================== Fase 1: tokens y seguridad ===================== -->
+        <!-- SmallRye JWT Build: construye y FIRMA los JWT (RS256). Solo emite; verificar es cosa
+             de los otros servicios (fase 5, con quarkus-smallrye-jwt). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-smallrye-jwt-build</artifactId>
+        </dependency>
+        <!-- Utilidades de Elytron (la seguridad de Quarkus): hash y verificación de contraseñas con bcrypt. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-elytron-security-common</artifactId>
+        </dependency>
+
+        <!-- ===================== Fase 1: operación ===================== -->
+        <!-- /q/info: muestra la versión del pom (project.version), la fecha del build y el commit de git.
+             Es la primera pieza de "la versión del pom se ve en el despliegue" (fases 1-3). -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-info</artifactId>
+        </dependency>
+
         <!-- scope "test": solo existen al compilar y ejecutar las pruebas; no llegan a producción. -->
         <!-- @QuarkusTest: arranca la aplicación de verdad dentro de la prueba. -->
         <dependency>
@@ -80,6 +130,13 @@
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- JaCoCo para @QuarkusTest: mide qué líneas del código ejecutan las pruebas (cobertura).
+             Deja el informe en target/jacoco-report/ y los datos en target/jacoco-quarkus.exec. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jacoco</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -111,8 +168,41 @@
                         <!-- Los logs de las pruebas salen con el mismo formato que la aplicación. -->
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
+                        <!-- La versión del pom, para que la prueba de /q/info la compare sin escribirla a mano. -->
+                        <proyecto.version>${project.version}</proyecto.version>
                     </systemPropertyVariables>
                 </configuration>
+            </plugin>
+            <!-- JaCoCo: lee los datos de cobertura que deja quarkus-jacoco y, en "verify",
+                 hace FALLAR el build si menos del ${cobertura.minima} de las líneas están cubiertas. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>comprobar-cobertura</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <dataFile>${project.build.directory}/jacoco-quarkus.exec</dataFile>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>${cobertura.minima}</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Failsafe: pruebas de integración (*IT) en la fase "verify". Se activan con el perfil native. -->
             <plugin>
