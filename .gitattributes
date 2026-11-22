@@ -1,0 +1,6 @@
+# Fines de línea fijos para todos, sea Windows o Linux.
+# Sin esto, git en Windows puede convertir LF en CRLF y "./mvnw" deja de funcionar en Linux
+# (le pasó a GAIA con mvnw.cmd: aparecía modificado sin que nadie lo tocara).
+* text=auto eol=lf
+# Los scripts de Windows sí necesitan CRLF.
+*.cmd text eol=crlf
