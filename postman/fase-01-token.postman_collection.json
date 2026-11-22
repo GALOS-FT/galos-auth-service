@@ -1,0 +1,531 @@
+{
+  "info": {
+    "name": "GALOS-FT · fase 1 · servicio de token",
+    "description": "Tokens OAuth 2.0 con scope y aud (ADR 0006). Credenciales SOLO de laboratorio: existen en dev y pruebas, nunca en producción. Pasos: galos-bitacora/fases/01-servicio-de-token.md. Significados: cuaderno, clase 09.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "description": "El 8080 del Codespace, con 'gh codespace ports forward 8080:8080'."
+    },
+    {
+      "key": "token",
+      "value": "",
+      "description": "Lo guarda la petición 1.1 para usarlo después."
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Tokens correctos",
+      "item": [
+        {
+          "name": "1.1 · client_credentials: app-reportes pide accounts:read",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-reportes"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-reportes"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                }
+              ]
+            },
+            "description": "Un aplicativo sin usuario. El aud debe salir solo del scope: accounts:read -> galos-accounts-service."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function claimsDe(jwt, parte) {",
+                  "  const b64 = jwt.split('.')[parte].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  return JSON.parse(atob(b64 + '='.repeat((4 - b64.length % 4) % 4)));",
+                  "}",
+                  "function aLista(aud) { return Array.isArray(aud) ? aud : [aud]; }",
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));",
+                  "const r = pm.response.json();",
+                  "pm.test('token_type Bearer y 900 s', () => { pm.expect(r.token_type).to.eql('Bearer'); pm.expect(r.expires_in).to.eql(900); });",
+                  "const cabecera = claimsDe(r.access_token, 0), c = claimsDe(r.access_token, 1);",
+                  "pm.test('cabecera: RS256 y kid', () => { pm.expect(cabecera.alg).to.eql('RS256'); pm.expect(cabecera.kid).to.be.a('string'); });",
+                  "pm.test('sub = el aplicativo', () => pm.expect(c.sub).to.eql('app-reportes'));",
+                  "pm.test('aud = galos-accounts-service (calculado del scope)', () => pm.expect(aLista(c.aud)).to.eql(['galos-accounts-service']));",
+                  "pm.test('scope = accounts:read', () => pm.expect(c.scope).to.eql('accounts:read'));",
+                  "pm.test('vale 15 minutos (exp - iat = 900)', () => pm.expect(c.exp - c.iat).to.eql(900));",
+                  "pm.collectionVariables.set('token', r.access_token);",
+                  "pm.collectionVariables.set('kid', cabecera.kid);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 · password: kevin.lab en app-banca-web",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-banca-web"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-banca-web"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read transfers:write"
+                },
+                {
+                  "key": "username",
+                  "value": "kevin.lab"
+                },
+                {
+                  "key": "password",
+                  "value": "lab-clave-kevin"
+                }
+              ]
+            },
+            "description": "Grant password (solo laboratorio, ADR 0006). sub es la persona, y aud junta los dos servicios."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function claimsDe(jwt, parte) {",
+                  "  const b64 = jwt.split('.')[parte].replace(/-/g, '+').replace(/_/g, '/');",
+                  "  return JSON.parse(atob(b64 + '='.repeat((4 - b64.length % 4) % 4)));",
+                  "}",
+                  "function aLista(aud) { return Array.isArray(aud) ? aud : [aud]; }",
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = claimsDe(pm.response.json().access_token, 1);",
+                  "pm.test('sub = el usuario', () => pm.expect(c.sub).to.eql('kevin.lab'));",
+                  "pm.test('aud = cuentas y transferencias', () => pm.expect(aLista(c.aud)).to.eql(['galos-accounts-service', 'galos-transfers-service']));",
+                  "pm.test('scope en orden alfabético', () => pm.expect(pm.response.json().scope).to.eql('accounts:read transfers:write'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Errores de la norma OAuth 2.0",
+      "item": [
+        {
+          "name": "2.1 · Secreto incorrecto -> 401 invalid_client",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-reportes"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "secreto-equivocado"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                }
+              ]
+            },
+            "description": "El mismo error que si el aplicativo no existiera: no se revela cuál falló."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error = invalid_client (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_client'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 · Aplicativo desactivado -> 401 invalid_client",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-desactivada"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-desactivada"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                }
+              ]
+            },
+            "description": "app-desactivada existe, pero activo = false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error = invalid_client (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_client'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 · Scope no permitido -> 400 invalid_scope",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "client_credentials"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-reportes"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-reportes"
+                },
+                {
+                  "key": "scope",
+                  "value": "transfers:write"
+                }
+              ]
+            },
+            "description": "app-reportes solo puede pedir accounts:read."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error = invalid_scope (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_scope'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));",
+                  "pm.test('dice qué scope', () => pm.expect(pm.response.json().error_description).to.include('transfers:write'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 · Grant no permitido -> 400 unauthorized_client",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-reportes"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-reportes"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                },
+                {
+                  "key": "username",
+                  "value": "kevin.lab"
+                },
+                {
+                  "key": "password",
+                  "value": "lab-clave-kevin"
+                }
+              ]
+            },
+            "description": "app-reportes solo tiene client_credentials."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error = unauthorized_client (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('unauthorized_client'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 · Usuario bloqueado -> 400 invalid_grant",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "app-banca-web"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-banca-web"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                },
+                {
+                  "key": "username",
+                  "value": "bloqueado.lab"
+                },
+                {
+                  "key": "password",
+                  "value": "lab-clave-bloqueado"
+                }
+              ]
+            },
+            "description": "bloqueado.lab tiene activo = false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error = invalid_grant (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_grant'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 · Sin grant_type -> 400 invalid_request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/token",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "client_id",
+                  "value": "app-reportes"
+                },
+                {
+                  "key": "client_secret",
+                  "value": "lab-secreto-reportes"
+                },
+                {
+                  "key": "scope",
+                  "value": "accounts:read"
+                }
+              ]
+            },
+            "description": "Falta un parámetro obligatorio."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error = invalid_request (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_request'));",
+                  "pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));",
+                  "pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Llave pública, versión y salud",
+      "item": [
+        {
+          "name": "3.1 · JWKS: la llave pública",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/.well-known/jwks.json",
+            "description": "Con ella cualquier servicio verifica la firma. Ejecuta antes la 1.1."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const k = pm.response.json().keys[0];",
+                  "pm.test('RSA para verificar firmas RS256', () => { pm.expect(k.kty).to.eql('RSA'); pm.expect(k.use).to.eql('sig'); pm.expect(k.alg).to.eql('RS256'); });",
+                  "pm.test('su kid es el de la cabecera del token 1.1', () => pm.expect(k.kid).to.eql(pm.collectionVariables.get('kid')));",
+                  "pm.test('no trae partes privadas (d, p, q)', () => { pm.expect(k).to.not.have.property('d'); pm.expect(k).to.not.have.property('p'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 · /q/info: la versión del pom",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/q/info",
+            "description": "build.version es la <version> del pom.xml."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('build.version existe', () => pm.expect(pm.response.json().build.version).to.match(/^\\d+\\.\\d+\\.\\d+/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 · ready incluye la base de datos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/q/health/ready",
+            "description": "En la fase 0 'checks' estaba vacío."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200 y UP', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });",
+                  "pm.test('aparece la comprobación de la base', () => pm.expect(pm.response.json().checks.map(c => c.name)).to.include('Database connections health check'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
