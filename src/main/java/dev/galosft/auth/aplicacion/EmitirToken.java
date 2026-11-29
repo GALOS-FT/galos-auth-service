@@ -26,18 +26,23 @@ import java.util.stream.Collectors;
 /**
  * CASO DE USO: emitir un token OAuth 2.0 (ADR 0006).
  *
- * <p>Aquí están TODAS las reglas del negocio, en orden. No hay ni una línea de HTTP ni de SQL: solo
- * usa los puertos del dominio. Por eso se prueba con objetos falsos, sin arrancar Quarkus ni la base
- * (ver EmitirTokenTest). Es una clase Java normal; la crea Quarkus en ConfiguracionDeBeans.
+ * <p>
+ * Aquí están TODAS las reglas del negocio, en orden. No hay ni una línea de
+ * HTTP ni de SQL: solo
+ * usa los puertos del dominio. Por eso se prueba con objetos falsos, sin
+ * arrancar Quarkus ni la base
+ * (ver EmitirTokenTest). Es una clase Java normal; la crea Quarkus en
+ * ConfiguracionDeBeans.
  *
- * <p>Orden de las comprobaciones:
+ * <p>
+ * Orden de las comprobaciones:
  * <ol>
- *   <li>grant_type: que venga y que lo conozcamos.</li>
- *   <li>El aplicativo: que exista, esté activo y su secreto coincida.</li>
- *   <li>Que ese aplicativo pueda usar ese grant_type.</li>
- *   <li>Los scopes: que vengan, existan y el aplicativo pueda pedirlos.</li>
- *   <li>Solo en "password": el usuario y su contraseña.</li>
- *   <li>Calcular aud a partir de los scopes y firmar.</li>
+ * <li>grant_type: que venga y que lo conozcamos.</li>
+ * <li>El aplicativo: que exista, esté activo y su secreto coincida.</li>
+ * <li>Que ese aplicativo pueda usar ese grant_type.</li>
+ * <li>Los scopes: que vengan, existan y el aplicativo pueda pedirlos.</li>
+ * <li>Solo en "password": el usuario y su contraseña.</li>
+ * <li>Calcular aud a partir de los scopes y firmar.</li>
  * </ol>
  */
 public class EmitirToken {
@@ -46,9 +51,12 @@ public class EmitirToken {
     public static final String PASSWORD = "password";
 
     /**
-     * Hash bcrypt de un texto al azar que nadie conoce. Se usa cuando el aplicativo o el usuario
-     * NO existe, para gastar el mismo tiempo que si existiera (🛡️ clase 12): si respondiéramos más
-     * rápido a "no existe" que a "secreto incorrecto", un atacante podría averiguar qué nombres
+     * Hash bcrypt de un texto al azar que nadie conoce. Se usa cuando el aplicativo
+     * o el usuario
+     * NO existe, para gastar el mismo tiempo que si existiera (🛡️ clase 12): si
+     * respondiéramos más
+     * rápido a "no existe" que a "secreto incorrecto", un atacante podría averiguar
+     * qué nombres
      * existen midiendo el tiempo de respuesta.
      */
     static final String HASH_FICTICIO = "$2a$10$3KIQf9en.dNVEgpXVEd9duwWeSQo878SIPM7eXr2xDg0PRA5E0nWq";
@@ -63,12 +71,14 @@ public class EmitirToken {
     private final Clock reloj;
 
     /**
-     * Recibe TODO lo que necesita (inyección por constructor). Así se ve de un vistazo de qué
-     * depende, y en las pruebas se le pasan versiones falsas, incluido un reloj fijo.
+     * Recibe TODO lo que necesita (inyección por constructor). Así se ve de un
+     * vistazo de qué
+     * depende, y en las pruebas se le pasan versiones falsas, incluido un reloj
+     * fijo.
      */
     public EmitirToken(ClientesRepositorio clientes, UsuariosRepositorio usuarios, ScopesRepositorio scopes,
-                       VerificadorDeHash verificador, FirmadorDeTokens firmador,
-                       String emisor, Duration duracion, Clock reloj) {
+            VerificadorDeHash verificador, FirmadorDeTokens firmador,
+            String emisor, Duration duracion, Clock reloj) {
         this.clientes = clientes;
         this.usuarios = usuarios;
         this.scopes = scopes;
@@ -114,7 +124,7 @@ public class EmitirToken {
             Set<String> noPermitidos = new TreeSet<>(pedidos);
             noPermitidos.removeAll(cliente.scopesPermitidos());
             throw new ErrorOAuth(Codigo.INVALID_SCOPE,
-                    "El aplicativo no puede pedir: " + String.join(" ", noPermitidos));
+                    "El aplicativo no puede pedir:zzz " + String.join(" ", noPermitidos));
         }
 
         // 5. Para quién es el token: el aplicativo, o el usuario en el grant "password"
@@ -132,15 +142,18 @@ public class EmitirToken {
     }
 
     /**
-     * Comprueba el aplicativo. El MISMO error, "invalid_client", para "no existe", "inactivo" y
-     * "secreto incorrecto": no le decimos a un atacante cuál de las tres falló (🛡️ clase 12).
+     * Comprueba el aplicativo. El MISMO error, "invalid_client", para "no existe",
+     * "inactivo" y
+     * "secreto incorrecto": no le decimos a un atacante cuál de las tres falló (🛡️
+     * clase 12).
      */
     private Cliente autenticarCliente(String clientId, String clientSecret) {
         if (estaVacio(clientId) || estaVacio(clientSecret)) {
             throw new ErrorOAuth(Codigo.INVALID_CLIENT, "Faltan client_id o client_secret.");
         }
         Optional<Cliente> encontrado = clientes.buscar(clientId);
-        // Se verifica SIEMPRE el hash, exista o no, para tardar lo mismo (ver HASH_FICTICIO).
+        // Se verifica SIEMPRE el hash, exista o no, para tardar lo mismo (ver
+        // HASH_FICTICIO).
         boolean secretoCorrecto = verificador.coincide(clientSecret,
                 encontrado.map(Cliente::secretoHash).orElse(HASH_FICTICIO));
         if (encontrado.isEmpty() || !secretoCorrecto || !encontrado.get().activo()) {
@@ -149,7 +162,10 @@ public class EmitirToken {
         return encontrado.get();
     }
 
-    /** Igual que con el aplicativo: un solo mensaje para "no existe", "bloqueado" y "contraseña mal". */
+    /**
+     * Igual que con el aplicativo: un solo mensaje para "no existe", "bloqueado" y
+     * "contraseña mal".
+     */
     private Usuario autenticarUsuario(String nombre, String contrasena) {
         if (estaVacio(nombre) || estaVacio(contrasena)) {
             throw new ErrorOAuth(Codigo.INVALID_REQUEST, "En el grant password faltan username o password.");
@@ -163,7 +179,10 @@ public class EmitirToken {
         return encontrado.get();
     }
 
-    /** "accounts:read  transfers:write" -> {accounts:read, transfers:write}, en orden alfabético. */
+    /**
+     * "accounts:read transfers:write" -> {accounts:read, transfers:write}, en orden
+     * alfabético.
+     */
     private static Set<String> separarScopes(String scope) {
         if (estaVacio(scope)) {
             return Set.of();

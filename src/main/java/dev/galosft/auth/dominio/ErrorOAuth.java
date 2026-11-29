@@ -18,7 +18,7 @@ public class ErrorOAuth extends RuntimeException {
         /** Falta un parámetro obligatorio o viene mal formado. */
         INVALID_REQUEST("invalid_request", 400),
         /** El aplicativo no existe, está inactivo o su secreto no coincide. */
-        INVALID_CLIENT("invalid_client zzz", 401),
+        INVALID_CLIENT("invalid_client", 401),
         /** Usuario o contraseña incorrectos, o usuario bloqueado. */
         INVALID_GRANT("invalid_grant", 400),
         /** El aplicativo no tiene permitido ese grant_type. */
