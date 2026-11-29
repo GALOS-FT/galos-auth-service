@@ -1,0 +1,9 @@
+# Excepciones de gitleaks: hallazgos REVISADOS que NO son secretos (falsos positivos).
+# Cada línea es la "huella" de un hallazgo: commit:archivo:regla:línea.
+# Regla del equipo: cada excepción lleva su motivo y quién la revisó. Nunca se añade una sin revisar.
+
+# 2026-11-29 · revisado por Claude y Kevin (fase 2).
+# En el commit 7eebeed, un COMENTARIO de LlavesDeFirma.java contenía el texto "-----BEGIN PRIVATE KEY-----"
+# para explicar el formato PEM. No hay ninguna llave. El comentario ya se reescribió para no repetir el
+# texto, pero el commit viejo sigue en el historial y gitleaks lo revisa entero.
+7eebeed54ebf17894f65bd0283eb63f3c6aad5f8:src/main/java/dev/galosft/auth/infraestructura/seguridad/LlavesDeFirma.java:private-key:108
