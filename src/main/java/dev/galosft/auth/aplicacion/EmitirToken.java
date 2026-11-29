@@ -124,7 +124,7 @@ public class EmitirToken {
             Set<String> noPermitidos = new TreeSet<>(pedidos);
             noPermitidos.removeAll(cliente.scopesPermitidos());
             throw new ErrorOAuth(Codigo.INVALID_SCOPE,
-                    "El aplicativo no puede pedir:zzz " + String.join(" ", noPermitidos));
+                    "El aplicativo no puede pedir: " + String.join(" ", noPermitidos));
         }
 
         // 5. Para quién es el token: el aplicativo, o el usuario en el grant "password"
