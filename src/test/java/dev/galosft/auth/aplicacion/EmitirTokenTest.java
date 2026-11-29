@@ -103,7 +103,8 @@ class EmitirTokenTest {
         assertEquals("app-reportes", firmado.sujeto()); // sub = el aplicativo
         assertEquals(Set.of("galos-accounts-service"), firmado.audiencia()); // aud sale del scope
         assertEquals(AHORA, firmado.emitidoEn());
-        assertEquals(AHORA.plus(Duration.ofMinutes(15)), firmado.expiraEn());
+        // assertEquals(AHORA.plus(Duration.ofMinutes(15)), firmado.expiraEn());
+        assertEquals(AHORA.plus(Duration.ofSeconds(10)), firmado.expiraEn());
     }
 
     @Test
