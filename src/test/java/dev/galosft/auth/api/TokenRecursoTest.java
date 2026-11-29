@@ -52,7 +52,7 @@ class TokenRecursoTest {
                 .statusCode(200)
                 .header("Cache-Control", "no-store")             // la norma: nadie guarda el token
                 .body("token_type", is("Bearer"))
-                .body("expires_in", is(10))
+                .body("expires_in", is(900))
                 .body("scope", is("accounts:read"));
 
         String[] partes = respuesta.path("access_token").toString().split("\\.");
@@ -71,7 +71,7 @@ class TokenRecursoTest {
         assertEquals("app-reportes", claims.get("sub").asText());
         assertEquals(List.of("galos-accounts-service"), audiencia(claims));
         assertEquals("accounts:read", claims.get("scope").asText());
-        assertEquals(10, claims.get("exp").asLong() - claims.get("iat").asLong());
+        assertEquals(900, claims.get("exp").asLong() - claims.get("iat").asLong());
         assertNotNull(claims.get("jti"));
 
         // La firma: se verifica con la llave PÚBLICA del JWKS, como hará cualquier otro servicio

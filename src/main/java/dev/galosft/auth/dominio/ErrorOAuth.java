@@ -1,14 +1,10 @@
 package dev.galosft.auth.dominio;
 
 /**
- * Un error de la norma OAuth 2.0 (RFC 6749, apartado 5.2). Lo lanza el negocio,
- * y la capa api lo
- * convierte en la respuesta HTTP:
- * {@code {"error": "...", "error_description": "..."}}.
+ * Un error de la norma OAuth 2.0 (RFC 6749, apartado 5.2). Lo lanza el negocio, y la capa api lo
+ * convierte en la respuesta HTTP: {@code {"error": "...", "error_description": "..."}}.
  *
- * <p>
- * Los códigos son los de la norma, para que cualquier cliente OAuth (Postman,
- * Keycloak, una app)
+ * <p>Los códigos son los de la norma, para que cualquier cliente OAuth (Postman, Keycloak, una app)
  * los entienda sin documentación propia.
  */
 public class ErrorOAuth extends RuntimeException {

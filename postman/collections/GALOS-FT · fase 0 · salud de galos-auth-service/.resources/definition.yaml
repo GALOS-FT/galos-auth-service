@@ -1,4 +1,0 @@
-$kind: collection
-description: "Comprueba que el esqueleto arranca y responde a sus sondas de salud. Pasos y porqués: galos-bitacora/fases/00-preparacion.md, paso 0.10."
-variables:
-  baseUrl: http://localhost:8080
