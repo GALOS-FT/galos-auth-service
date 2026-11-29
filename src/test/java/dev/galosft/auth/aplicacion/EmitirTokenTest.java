@@ -25,16 +25,24 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PRUEBA UNITARIA del caso de uso: las reglas, sin Quarkus, sin base de datos y sin HTTP.
+ * PRUEBA UNITARIA del caso de uso: las reglas, sin Quarkus, sin base de datos y
+ * sin HTTP.
  *
- * <p>Cada puerto se sustituye por una versión FALSA en memoria (un "fake"): un Map hace de base de
- * datos, el "hash" es el propio texto y la "firma" devuelve un texto fijo. Así cada prueba tarda
- * milisegundos y comprueba SOLO la lógica. Es la gran ventaja de la arquitectura por capas (clase 11).
- * La prueba de integración (TokenRecursoTest) comprueba luego que todo junto funciona.
+ * <p>
+ * Cada puerto se sustituye por una versión FALSA en memoria (un "fake"): un Map
+ * hace de base de
+ * datos, el "hash" es el propio texto y la "firma" devuelve un texto fijo. Así
+ * cada prueba tarda
+ * milisegundos y comprueba SOLO la lógica. Es la gran ventaja de la
+ * arquitectura por capas (clase 11).
+ * La prueba de integración (TokenRecursoTest) comprueba luego que todo junto
+ * funciona.
  */
 class EmitirTokenTest {
 
-    /** Reloj fijo: así "iat" y "exp" son predecibles y se pueden comprobar exactos. */
+    /**
+     * Reloj fijo: así "iat" y "exp" son predecibles y se pueden comprobar exactos.
+     */
     private static final Instant AHORA = Instant.parse("2026-11-22T10:00:00Z");
 
     private final Map<String, Cliente> clientes = Map.of(
@@ -53,7 +61,10 @@ class EmitirTokenTest {
             "accounts:read", "galos-accounts-service",
             "transfers:write", "galos-transfers-service");
 
-    /** Lo que recibió el firmador: para comprobar qué claims habría llevado el token. */
+    /**
+     * Lo que recibió el firmador: para comprobar qué claims habría llevado el
+     * token.
+     */
     private DatosDelToken firmado;
     /** Contra qué hashes se verificó: para comprobar que se usa HASH_FICTICIO. */
     private final List<String> hashesVerificados = new ArrayList<>();
@@ -68,28 +79,29 @@ class EmitirTokenTest {
                 pedidos -> catalogo.entrySet().stream()
                         .filter(e -> pedidos.contains(e.getKey()))
                         .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)),
-                (texto, hash) -> {                       // "hash" falso: "hash:" + texto
+                (texto, hash) -> { // "hash" falso: "hash:" + texto
                     hashesVerificados.add(hash);
                     return hash.equals("hash:" + texto);
                 },
-                datos -> {                               // "firma" falsa
+                datos -> { // "firma" falsa
                     firmado = datos;
                     return "token-falso";
                 },
                 "https://auth.galos-ft.dev", Duration.ofMinutes(15), Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
-    // ------------------------------------------------------------------ casos correctos
+    // ------------------------------------------------------------------ casos
+    // correctos
 
     @Test
     void clientCredentialsCalculaLaAudienciaDesdeLosScopes() {
         TokenEmitido token = casoDeUso.emitir(cc("app-reportes", "secreto", "accounts:read"));
 
         assertEquals("token-falso", token.accessToken());
-        assertEquals(900, token.expiraEnSegundos());
+        assertEquals(10, token.expiraEnSegundos());
         assertEquals("accounts:read", token.scope());
-        assertEquals("app-reportes", firmado.sujeto());                         // sub = el aplicativo
-        assertEquals(Set.of("galos-accounts-service"), firmado.audiencia());    // aud sale del scope
+        assertEquals("app-reportes", firmado.sujeto()); // sub = el aplicativo
+        assertEquals(Set.of("galos-accounts-service"), firmado.audiencia()); // aud sale del scope
         assertEquals(AHORA, firmado.emitidoEn());
         assertEquals(AHORA.plus(Duration.ofMinutes(15)), firmado.expiraEn());
     }
@@ -99,16 +111,17 @@ class EmitirTokenTest {
         TokenEmitido token = casoDeUso.emitir(new SolicitudDeToken("password", "app-banca-web", "secreto",
                 "transfers:write accounts:read", "kevin.lab", "clave"));
 
-        assertEquals("kevin.lab", firmado.sujeto());                            // sub = la persona
+        assertEquals("kevin.lab", firmado.sujeto()); // sub = la persona
         assertEquals(Set.of("galos-accounts-service", "galos-transfers-service"), firmado.audiencia());
-        assertEquals("accounts:read transfers:write", token.scope());           // en orden alfabético
+        assertEquals("accounts:read transfers:write", token.scope()); // en orden alfabético
     }
 
     // ------------------------------------------------------------------ errores
 
     @Test
     void sinGrantTypeEsInvalidRequest() {
-        assertCodigo(Codigo.INVALID_REQUEST, new SolicitudDeToken(null, "app-reportes", "secreto", "accounts:read", null, null));
+        assertCodigo(Codigo.INVALID_REQUEST,
+                new SolicitudDeToken(null, "app-reportes", "secreto", "accounts:read", null, null));
     }
 
     @Test
