@@ -105,7 +105,7 @@ public class LlavesDeFirma {
         }
     }
 
-    /** Lee un PEM PKCS#8 ("-----BEGIN PRIVATE KEY-----") y calcula su pública a partir de ella. */
+    /** Lee un PEM PKCS#8 (el que empieza por "BEGIN PRIVATE KEY") y calcula su pública a partir de ella. */
     private static KeyPair leerDeArchivo(Path archivo) {
         try {
             String pem = Files.readString(archivo, StandardCharsets.US_ASCII)

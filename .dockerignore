@@ -1,0 +1,24 @@
+# Lo que Docker NO copia al construir la imagen (el "contexto"). Igual que .gitignore, pero para Docker.
+# Menos archivos = construcción más rápida, y ningún archivo sensible o inútil se cuela en la imagen (🛡️).
+
+# Lo que se genera al compilar: se vuelve a generar DENTRO de la imagen.
+target/
+
+# Git, el IDE y el sistema operativo: no hacen falta para compilar.
+.git/
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Colecciones de Postman, documentación y CI: no forman parte del servicio.
+postman/
+*.md
+.github/
+
+# Por si acaso: archivos de entorno o llaves que alguien deje en la carpeta. NUNCA deben entrar en una imagen.
+.env
+*.pem
+*.key
