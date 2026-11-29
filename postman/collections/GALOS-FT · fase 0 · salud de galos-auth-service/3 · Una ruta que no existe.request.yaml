@@ -1,0 +1,9 @@
+$kind: http-request
+description: Sirve para distinguir 'el servicio responde, pero esa ruta no existe' (404) de 'no llego al servicio' (error de conexión).
+url: "{{baseUrl}}/no-existe"
+method: GET
+scripts:
+  - type: afterResponse
+    code: "pm.test('responde 404: el servicio está, la ruta no', () => pm.response.to.have.status(404));"
+    language: text/javascript
+order: 3000

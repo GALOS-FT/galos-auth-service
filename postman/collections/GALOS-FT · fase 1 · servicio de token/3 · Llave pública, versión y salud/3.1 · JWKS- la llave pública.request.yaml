@@ -1,0 +1,15 @@
+$kind: http-request
+name: "3.1 · JWKS: la llave pública"
+description: Con ella cualquier servicio verifica la firma. Ejecuta antes la 1.1.
+url: "{{baseUrl}}/.well-known/jwks.json"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      const k = pm.response.json().keys[0];
+      pm.test('RSA para verificar firmas RS256', () => { pm.expect(k.kty).to.eql('RSA'); pm.expect(k.use).to.eql('sig'); pm.expect(k.alg).to.eql('RS256'); });
+      pm.test('su kid es el de la cabecera del token 1.1', () => pm.expect(k.kid).to.eql(pm.collectionVariables.get('kid')));
+      pm.test('no trae partes privadas (d, p, q)', () => { pm.expect(k).to.not.have.property('d'); pm.expect(k).to.not.have.property('p'); });
+    language: text/javascript
+order: 1000

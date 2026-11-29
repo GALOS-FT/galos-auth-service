@@ -1,10 +1,14 @@
 package dev.galosft.auth.dominio;
 
 /**
- * Un error de la norma OAuth 2.0 (RFC 6749, apartado 5.2). Lo lanza el negocio, y la capa api lo
- * convierte en la respuesta HTTP: {@code {"error": "...", "error_description": "..."}}.
+ * Un error de la norma OAuth 2.0 (RFC 6749, apartado 5.2). Lo lanza el negocio,
+ * y la capa api lo
+ * convierte en la respuesta HTTP:
+ * {@code {"error": "...", "error_description": "..."}}.
  *
- * <p>Los códigos son los de la norma, para que cualquier cliente OAuth (Postman, Keycloak, una app)
+ * <p>
+ * Los códigos son los de la norma, para que cualquier cliente OAuth (Postman,
+ * Keycloak, una app)
  * los entienda sin documentación propia.
  */
 public class ErrorOAuth extends RuntimeException {
@@ -14,7 +18,7 @@ public class ErrorOAuth extends RuntimeException {
         /** Falta un parámetro obligatorio o viene mal formado. */
         INVALID_REQUEST("invalid_request", 400),
         /** El aplicativo no existe, está inactivo o su secreto no coincide. */
-        INVALID_CLIENT("invalid_client", 401),
+        INVALID_CLIENT("invalid_client zzz", 401),
         /** Usuario o contraseña incorrectos, o usuario bloqueado. */
         INVALID_GRANT("invalid_grant", 400),
         /** El aplicativo no tiene permitido ese grant_type. */

@@ -1,0 +1,23 @@
+$kind: http-request
+name: 2.2 · Aplicativo desactivado -> 401 invalid_client
+description: app-desactivada existe, pero activo = false.
+url: "{{baseUrl}}/auth/token"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    grant_type: client_credentials
+    client_id: app-desactivada
+    client_secret: lab-secreto-desactivada
+    scope: accounts:read
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('responde 401', () => pm.response.to.have.status(401));
+      pm.test('error = invalid_client (norma OAuth 2.0)', () => pm.expect(pm.response.json().error).to.eql('invalid_client'));
+      pm.test('trae error_description', () => pm.expect(pm.response.json().error_description).to.be.a('string'));
+      pm.test('Cache-Control: no-store', () => pm.response.to.have.header('Cache-Control', 'no-store'));
+    language: text/javascript
+order: 2000
