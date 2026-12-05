@@ -1,0 +1,12 @@
+$kind: http-request
+name: 2 · ¿Puede atender? (readiness)
+description: Si falla, Kubernetes dejaría de mandarle tráfico. Desde la fase 1 incluirá la base de datos.
+url: "{{baseUrl}}/q/health/ready"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      pm.test('status es UP', () => pm.expect(pm.response.json().status).to.eql('UP'));
+    language: text/javascript
+order: 2000

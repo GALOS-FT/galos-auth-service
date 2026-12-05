@@ -1,0 +1,6 @@
+$kind: collection
+description: "Tokens OAuth 2.0 con scope y aud (ADR 0006). Credenciales SOLO de laboratorio: existen en dev y pruebas, nunca en producción. Pasos: galos-bitacora/fases/01-servicio-de-token.md. Significados: cuaderno, clase 09."
+variables:
+  baseUrl: http://localhost:8080
+  token: ""
+  kid: ""

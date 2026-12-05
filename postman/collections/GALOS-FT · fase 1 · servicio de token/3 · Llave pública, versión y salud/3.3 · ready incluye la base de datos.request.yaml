@@ -1,0 +1,11 @@
+$kind: http-request
+description: En la fase 0 'checks' estaba vacío.
+url: "{{baseUrl}}/q/health/ready"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('responde 200 y UP', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('UP'); });
+      pm.test('aparece la comprobación de la base', () => pm.expect(pm.response.json().checks.map(c => c.name)).to.include('Database connections health check'));
+    language: text/javascript
+order: 3000
